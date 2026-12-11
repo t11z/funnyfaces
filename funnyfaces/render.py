@@ -9,7 +9,7 @@ import numpy as np
 from .colors import COLOR_BY_KEY, apply_color
 from .landmarks import Face
 from .stickers import STICKER_BY_KEY, STICKERS, apply_stickers
-from .warps import WARP_BY_KEY, apply_warp
+from .warps import WARP_BY_KEY, apply_warp, warp_faces
 
 _STICKER_ORDER = {s.key: i for i, s in enumerate(STICKERS)}
 
@@ -55,7 +55,8 @@ def render(frame: np.ndarray, faces_raw: list[np.ndarray], state: FilterState, t
     warp, strength, color, stickers, _ = state.snapshot()
     faces = [Face(f) for f in faces_raw]
     out = apply_warp(frame, faces, warp, strength, t)
-    # Accessories follow the original landmarks; good enough for the moderate warps.
+    base = faces
+    faces = warp_faces(faces, frame.shape, warp, strength, t)  # effects follow the deformed face
     out = apply_color(out, faces, color, t)
-    out = apply_stickers(out, faces, stickers, t)
+    out = apply_stickers(out, faces, stickers, t, base)
     return out

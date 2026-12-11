@@ -131,7 +131,7 @@ class Pipeline(QThread):
                 if self.state.mirror:
                     frame = cv2.flip(frame, 1)
                 t = time.monotonic() - t0
-                faces = smooth(tracker.detect(frame, int(t * 1000)))
+                faces = smooth(tracker.detect(frame, int(t * 1000)), t)
                 with self._lock:
                     self._raw = (frame, faces)
                 self._publish(render(frame, faces, self.state, t), len(faces))

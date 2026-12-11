@@ -51,7 +51,11 @@ def main():
         from PIL import ImageGrab
         g = w.frameGeometry()
         r = w.devicePixelRatioF()
-        ImageGrab.grab(bbox=(int(g.x() * r), int(g.y() * r), int((g.x() + g.width()) * r), int((g.y() + g.height()) * r)), all_screens=True).save(out)
+        shot = ImageGrab.grab(bbox=(int(g.x() * r), int(g.y() * r), int((g.x() + g.width()) * r), int((g.y() + g.height()) * r)), all_screens=True)
+        if shot.getbbox() is None:  # locked or remote screen: let Qt paint the window instead
+            w.grab().save(out)
+        else:
+            shot.save(out)
         print("saved", out)
         w.close()
         app.quit()
