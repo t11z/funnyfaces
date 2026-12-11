@@ -61,6 +61,12 @@ The portraits in the screenshots are AI-generated, they do not show real people.
 - The model runs through OpenCV, nothing is sent to the internet. It mainly recognizes clearly pornographic
   pictures and is not a complete protection. It cannot stop anyone from photographing the screen.
 
+## ⬇️ Download
+
+Get `FunnyFaces.exe` from the [latest release](https://github.com/t11z/funnyfaces/releases/latest). It is a single
+file, no installation needed. Windows SmartScreen may warn because the exe is not signed; choose *More info*, then
+*Run anyway*. Each release also lists a SHA-256 checksum.
+
 ## 🚀 Run from source
 
 Requires Windows 10 or 11 and Python 3.11 or later.

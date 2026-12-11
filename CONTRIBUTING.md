@@ -82,17 +82,72 @@ Give the filter a short English name and add that name to every language file. A
 
 ## Style
 
-- Code, comments, commit messages, issues and pull requests are in English.
+- Code, comments, commit messages, issues and pull requests are in English. Commit messages follow
+  [Conventional Commits](#commit-messages).
 - Follow the style of the surrounding code: type hints, short functions, comments that explain why.
 - Keep the app offline. No telemetry and no network requests at runtime.
 - New dependencies need a good reason and a license compatible with MIT. Add them to
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Do not commit photos of real people.
 
+## Commit messages
+
+Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/). Releases
+are made automatically from them, so the type decides whether your change ends up in the next version and in the
+changelog.
+
+```text
+<type>(<optional scope>): <short summary in the imperative>
+
+<optional body: what and why>
+
+<optional footer, for example: Closes #12>
+```
+
+| Type | Use it for | Effect on the release |
+| --- | --- | --- |
+| `feat` | A new filter, language or feature | New minor version, listed under Features |
+| `fix` | A bug fix | New patch version, listed under Bug Fixes |
+| `perf` | A faster filter or startup | New patch version, listed under Performance |
+| `deps` | A dependency update | New patch version, listed under Dependencies |
+| `revert` | Undoing an earlier commit | New patch version, listed under Reverts |
+| `docs` | README, guides, comments | No release |
+| `refactor`, `test`, `style` | Code changes without visible effect | No release |
+| `build`, `ci`, `chore` | Build script, workflows, housekeeping | No release |
+
+Examples:
+
+```text
+feat(stickers): add a pirate hat
+feat(i18n): add French translation
+fix(camera): keep the mirror setting after a restart
+docs: explain the fake camera in CONTRIBUTING
+```
+
+A breaking change, for example a removed command line option, gets a `!` after the type (`feat!: ...`) or a footer
+`BREAKING CHANGE: <what changed>`. Scopes are optional; common ones are `warps`, `colors`, `stickers`, `camera`,
+`ui`, `i18n` and `build`.
+
+Pull requests are usually squash merged, so the pull request title becomes the commit message. Please give it the
+same format.
+
+## Releases
+
+Releases are automated with [Release Please](https://github.com/googleapis/release-please):
+
+1. Every push to `main` updates an open release pull request called `chore(main): release x.y.z`. It collects the
+   changelog and bumps the version in `funnyfaces/__init__.py`.
+2. Merging that pull request creates the tag `vx.y.z` and a GitHub release with the changelog.
+3. The release workflow then builds `FunnyFaces.exe` on Windows and attaches it, together with a SHA-256 checksum,
+   to the release.
+
+To release a specific version, add a footer `Release-As: x.y.z` to a commit on `main`.
+
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.
 2. Make your change and run the smoke test.
-3. Open a pull request and fill in the template. Screenshots or a contact sheet help a lot for visual changes.
+3. Open a pull request with a [Conventional Commits](#commit-messages) title and fill in the template. Screenshots or
+   a contact sheet help a lot for visual changes.
 
 Your contribution is licensed under the [MIT License](LICENSE) of this project.

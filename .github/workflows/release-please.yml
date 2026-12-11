@@ -1,0 +1,73 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # create tags and GitHub releases
+      issues: write          # create the release labels
+      pull-requests: write   # open and update the release pull request
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build-exe:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: windows-latest
+    permissions:
+      contents: write        # upload the exe to the release
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      # This repository uses SHA-256 object names, which actions/checkout does not support yet.
+      - name: Check out the release tag
+        shell: bash
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
+          git fetch --depth=1 origin "refs/tags/${TAG}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Build dist\FunnyFaces.exe
+        shell: pwsh
+        run: .\build.ps1
+      - name: Smoke test the build environment
+        shell: pwsh
+        run: .\.venv\Scripts\python tools\smoke_test.py --no-photos
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - name: Write checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\FunnyFaces.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  FunnyFaces.exe" | Out-File -Encoding ascii dist\FunnyFaces.exe.sha256
+          Get-Content dist\FunnyFaces.exe.sha256
+      - name: Attach the exe to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${TAG}" dist/FunnyFaces.exe dist/FunnyFaces.exe.sha256 \
+            --repo "${{ github.repository }}" --clobber
