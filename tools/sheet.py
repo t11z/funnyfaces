@@ -1,6 +1,6 @@
 """Dev tool: renders one group of filters on a test photo into a contact sheet.
 
-Usage: python tools/sheet.py <warps|colors|stickers> <out.jpg> <photo> [photo ...] [--size 520] [--cols 6]
+Usage: python tools/sheet.py <warps|colors|stickers|masks|magic|backdrops|frames> <out.jpg> <photo> [photo ...] [--size 520] [--cols 6]
 """
 import sys
 from pathlib import Path
@@ -46,8 +46,13 @@ def main():
             states = [(w.name, FilterState(warp=w.key, strength=1.0)) for w in WARPS[1:]]
         elif group == "colors":
             states = [(c.name, FilterState(color=c.key)) for c in COLORS[1:]]
-        else:
+        elif group == "stickers":
             states = [(st.name, FilterState(stickers={st.key})) for st in STICKERS]
+        else:
+            from funnyfaces import backdrops, frames, magic, masks
+            items, field = {"masks": (masks.MASKS, "mask"), "magic": (magic.MAGICS, "magic"),
+                            "backdrops": (backdrops.BACKDROPS, "backdrop"), "frames": (frames.FRAMES, "frame")}[group]
+            states = [(x.name, FilterState(**{field: x.key})) for x in items[1:]]
         tiles.append(("Original", img))
         for name, st in states:
             tiles.append((name, render(img, faces, st, t)))

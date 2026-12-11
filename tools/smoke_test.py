@@ -11,8 +11,13 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 
+from funnyfaces.backdrops import BACKDROPS  # noqa: E402
 from funnyfaces.colors import COLORS  # noqa: E402
+from funnyfaces.context import Context  # noqa: E402
+from funnyfaces.frames import FRAMES  # noqa: E402
 from funnyfaces.landmarks import Face, Smoother  # noqa: E402
+from funnyfaces.magic import MAGICS  # noqa: E402
+from funnyfaces.masks import MASKS  # noqa: E402
 from funnyfaces.render import FilterState, render  # noqa: E402
 from funnyfaces.stickers import STICKERS, prepare_all  # noqa: E402
 from funnyfaces.tracker import FaceTracker  # noqa: E402
@@ -28,12 +33,18 @@ def main():
     states = ([(f"warp {w.key}", FilterState(warp=w.key, strength=1.0)) for w in WARPS[1:]]
               + [(f"color {c.key}", FilterState(color=c.key)) for c in COLORS[1:]]
               + [(f"sticker {s.key}", FilterState(stickers={s.key})) for s in STICKERS]
-              + [("everything", FilterState(warp="big_eyes", color="glow", stickers={s.key for s in STICKERS}))])
+              + [(f"mask {m.key}", FilterState(mask=m.key)) for m in MASKS[1:]]
+              + [(f"magic {m.key}", FilterState(magic=m.key)) for m in MAGICS[1:]]
+              + [(f"backdrop {b.key}", FilterState(backdrop=b.key)) for b in BACKDROPS[1:]]
+              + [(f"frame {f.key}", FilterState(frame=f.key)) for f in FRAMES[1:]]
+              + [("everything", FilterState(warp="big_eyes", color="glow", stickers={s.key for s in STICKERS},
+                                            mask="tiger", magic="ghost", backdrop="space", frame="gold"))])
+    quiet = ("warp none", "sticker rainbow", "magic swap", "magic clone", "magic scan")  # may leave a photo as it is
     # translations: every language file must cover exactly the texts the code asks for
     import ast
     import json
     root = Path(__file__).resolve().parents[1] / "funnyfaces"
-    wanted = {x.name for x in [*WARPS, *COLORS, *STICKERS]}
+    wanted = {x.name for x in [*WARPS, *COLORS, *STICKERS, *MASKS, *MAGICS, *BACKDROPS, *FRAMES]}
     for src in root.rglob("*.py"):
         for node in ast.walk(ast.parse(src.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr" and isinstance(node.args[0], ast.Constant):
@@ -45,12 +56,15 @@ def main():
     print(f"translations: {len(wanted)} texts, complete in {', '.join(x.stem for x in langs)}")
     if not photos:  # e.g. in CI: no portraits in the repository
         blank = np.random.default_rng(0).integers(0, 255, (360, 480, 3), dtype=np.uint8)
+        ctx = Context(live=False)
         for name, st in states:
-            assert render(blank, [], st, 1.0).shape == blank.shape, name
+            assert render(blank, [], st, 1.0, ctx).shape == blank.shape, name
+        ctx.close()
         print(f"OK without test photos: {len(states)} filters on a picture without faces. "
               "Put portraits as content*.jpg into the repository root for the full test.")
         return
     tracker = FaceTracker(video=False)
+    ctx, small_ctx = Context(live=False), Context(live=False)
     worst: dict[str, float] = {}
     for photo in photos:
         img = cv2.imread(photo)
@@ -65,13 +79,15 @@ def main():
                 frame = cv2.resize(img, (96, 96)) if small else img
                 fs = [f * (96 / img.shape[1]) for f in faces] if small else faces
                 t0 = time.perf_counter()
-                out = render(frame, fs, st, 1.3)
+                render(frame, fs, st, 1.27, small_ctx if small else ctx)  # the first call paints and caches artwork
+                t0 = time.perf_counter()
+                out = render(frame, fs, st, 1.3, small_ctx if small else ctx)
                 dt = (time.perf_counter() - t0) * 1000
                 assert out.shape == frame.shape and out.dtype == np.uint8, name
                 assert np.isfinite(out).all()
                 if not small:
                     worst[name] = max(worst.get(name, 0.0), dt)
-                    if name != "warp none" and not name.startswith("sticker rainbow"):
+                    if not name.startswith(quiet):
                         assert np.abs(out.astype(int) - frame).max() > 8, f"{name} changed nothing"
         # deformed landmarks must match the deformed picture: warp, then un-warp numerically
         for w in WARPS[1:]:
@@ -84,7 +100,7 @@ def main():
         img = cv2.imread(str(p))
         fs = tracker.detect(img)
         for _, st in states:
-            top = max(top, nsfw_score(render(img, fs, st, 1.3)))
+            top = max(top, nsfw_score(render(img, fs, st, 1.3, ctx)))
     assert top < THRESHOLD, f"false alarm of the content filter: {top:.2f}"
     print(f"content filter: highest score on the test photos {top:.2f}, limit {THRESHOLD}")
     # smoother: a still face must get calmer, a moving face must not lag

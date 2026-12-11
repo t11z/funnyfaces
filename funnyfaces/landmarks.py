@@ -40,7 +40,34 @@ HEAD_A = 54      # upper corner of the forehead (image left)
 HEAD_B = 284
 
 
+EAR_A = 234     # where the ear meets the cheek (image left)
+EAR_B = 454
+
 _MESH_TILT = -0.12  # rad
+
+
+class Expr:
+    """What the face is doing, each value from 0 to 1.  Filled from the blendshapes of the tracker
+    (see Context.set_expressions); without them it is estimated from the landmarks."""
+
+    __slots__ = ("jaw", "brows", "frown", "blink_a", "blink_b", "smile", "pucker", "puff")
+
+    def __init__(self, jaw=0.0, brows=0.0, frown=0.0, blink_a=0.0, blink_b=0.0, smile=0.0, pucker=0.0, puff=0.0):
+        self.jaw, self.brows, self.frown = jaw, brows, frown
+        self.blink_a, self.blink_b = blink_a, blink_b
+        self.smile, self.pucker, self.puff = smile, pucker, puff
+
+    @staticmethod
+    def from_landmarks(pts: np.ndarray, d: float) -> "Expr":
+        def gap(a, b):
+            return float(np.linalg.norm(pts[a] - pts[b])) / d
+
+        def blink(top, bottom, inner, outer):
+            ratio = gap(top, bottom) / max(gap(inner, outer), 1e-3)
+            return float(np.clip((0.2 - ratio) / 0.12, 0.0, 1.0))
+
+        return Expr(jaw=float(np.clip((gap(LOWER_LIP_INNER, UPPER_LIP_INNER) - 0.04) / 0.26, 0.0, 1.0)),
+                    blink_a=blink(159, 145, 133, 33), blink_b=blink(386, 374, 362, 263))
 
 
 class Face:
@@ -68,12 +95,25 @@ class Face:
         ca, sa = math.cos(self.angle), math.sin(self.angle)
         self.right = np.array([ca, sa], np.float32)
         self.up = np.array([sa, -ca], np.float32)
+        self._expr: Expr | None = None
+
+    @property
+    def expr(self) -> Expr:
+        if self._expr is None:
+            self._expr = Expr.from_landmarks(self.pts, self.d)
+        return self._expr
+
+    @expr.setter
+    def expr(self, e: Expr):
+        self._expr = e
 
     def moved(self, xy: np.ndarray) -> "Face":
         """Copy of this face with new 2D landmark positions (after a deformation)."""
         pts = self.pts.copy()
         pts[:, :2] = xy
-        return Face(pts)
+        f = Face(pts)
+        f._expr = self._expr
+        return f
 
     def p(self, i: int) -> np.ndarray:
         return self.pts[i, :2]
