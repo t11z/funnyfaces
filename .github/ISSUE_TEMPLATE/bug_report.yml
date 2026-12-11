@@ -21,7 +21,7 @@ body:
     id: version
     attributes:
       label: App version or commit
-      placeholder: FunnyFaces.exe from release X, or commit abc1234
+      placeholder: FunnyFaces-Setup.exe from release X, or commit abc1234
   - type: input
     id: windows
     attributes:
