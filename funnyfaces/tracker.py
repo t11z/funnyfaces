@@ -25,9 +25,11 @@ class FaceTracker:
             min_face_detection_confidence=0.5,
             min_face_presence_confidence=0.5,
             min_tracking_confidence=0.5,
+            output_face_blendshapes=True,
         )
         self._lm = vision.FaceLandmarker.create_from_options(opts)
         self._last_ts = -1
+        self.blend: list[dict[str, float]] = []  # expression scores of the faces of the last detect()
 
     def detect(self, frame_bgr: np.ndarray, ts_ms: int = 0) -> list[np.ndarray]:
         h, w = frame_bgr.shape[:2]
@@ -40,12 +42,15 @@ class FaceTracker:
         else:
             res = self._lm.detect(img)
         faces = []
-        for lms in res.face_landmarks:
+        shapes = getattr(res, "face_blendshapes", None) or []
+        for i, lms in enumerate(res.face_landmarks):
             arr = np.array([(p.x * w, p.y * h, p.z * w) for p in lms], np.float32)
-            faces.append(arr)
+            blend = {c.category_name: float(c.score) for c in shapes[i]} if i < len(shapes) else {}
+            faces.append((arr, blend))
         # Stable order (left to right) so smoothing matches faces between frames.
-        faces.sort(key=lambda a: float(a[1, 0]))
-        return faces
+        faces.sort(key=lambda a: float(a[0][1, 0]))
+        self.blend = [b for _, b in faces]
+        return [a for a, _ in faces]
 
     def close(self):
         try:

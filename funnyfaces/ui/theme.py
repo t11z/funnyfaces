@@ -22,6 +22,8 @@ class Glyph:
     SHUFFLE = ""
     RESET = ""
     SAVE = ""
+    VIDEO = ""
+    BACKGROUND = ""
 
 
 @dataclass

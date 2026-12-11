@@ -9,7 +9,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 - **Report a bug or suggest an idea**: open an [issue](https://github.com/t11z/funnyfaces/issues/new/choose).
 - **Add a language**: one JSON file, no programming needed. See [below](#add-a-language).
-- **Add a filter**: a warp, a color look or an accessory. See [below](#add-a-filter).
+- **Add a filter**: a warp, a color look, an accessory, a mask, a backdrop or a frame. See [below](#add-a-filter).
 - **Fix something**: issues labelled `good first issue` are a good place to start.
 
 For larger changes, please open an issue first so we can agree on the direction before you invest time.
@@ -75,7 +75,17 @@ there.
 - **Warp** (`funnyfaces/warps.py`): a function that modifies the sampling maps, added to `WARPS`.
 - **Color look** (`funnyfaces/colors.py`): a function `(frame, faces, t) -> frame`, added to `COLORS`.
 - **Accessory** (`funnyfaces/stickers.py`): a function that draws into a `Scene`, added to `STICKERS`. Artwork is
-  drawn with QPainter in code. Please do not add image files you did not create yourself.
+  drawn with QPainter in code. Please do not add image files you did not create yourself. `Scene.trigger()` gives
+  an eased 0..1 value for an expression (`jaw`, `brows`, `frown`, `smile`, `pucker`, `puff`) if the accessory should
+  react to the face.
+- **Mask** (`funnyfaces/masks.py`): a painter that fills a 1024 px `Texture` in the layout of the canonical face
+  mesh (`mesh.ref_points()` tells you where eyes, nose and mouth are), plus optional props such as ears, added to
+  `MASKS`.
+- **Magic** (`funnyfaces/magic.py`): a function `(out, bg, subject, faces, ctx, t) -> frame`, added to `MAGICS`.
+  It gets the picture, the background without the person and the person mask; the `Context` also keeps earlier
+  frames (`ctx.history`). Mark effects that need several frames as `live_only`.
+- **Backdrop** (`funnyfaces/backdrops.py`) and **frame** (`funnyfaces/frames.py`): painted in code as well, added
+  to `BACKDROPS` and `FRAMES`. Texts in frames go through `tr()`.
 
 Give the filter a short English name and add that name to every language file. A filter should stay below roughly
 40 ms for a 1280 px frame, the smoke test prints the slowest ones.

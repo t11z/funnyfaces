@@ -17,6 +17,7 @@ from PySide6.QtGui import (QBrush, QColor, QImage, QLinearGradient, QPainter, QP
                            QPen, QRadialGradient, QTransform)
 
 from . import landmarks as L
+from .context import Context
 from .landmarks import Face
 
 # --- painting helpers -------------------------------------------------------------------
@@ -559,8 +560,10 @@ class Shadow:
 class Scene:
     """One face in one frame: where to draw, how bright the scene is."""
 
-    def __init__(self, out: np.ndarray, face: Face, t: float, base: Face | None = None):
+    def __init__(self, out: np.ndarray, face: Face, t: float, base: Face | None = None, ctx=None, index: int = 0):
         self.out, self.f, self.t = out, face, t
+        self.ctx = ctx if ctx is not None else Context()
+        self.index = index
         # Hats sit on the skull: a deformation that pulls the forehead down must not drag them along.
         self.head = face
         if base is not None and float((base.p(L.FOREHEAD) - face.p(L.FOREHEAD)) @ base.up) > 0.02 * base.d:
@@ -572,6 +575,20 @@ class Scene:
             step = max(1, (x1 - x0) // 24)
             mean = float(out[y0:y1:step, x0:x1:step].mean())
             self.gain = float(np.clip(0.55 + 0.45 * mean / 120.0, 0.55, 1.04))
+
+    def trigger(self, name: str, value: float, rise: float = 0.5, fall: float = 0.14) -> float:
+        """Strength of an effect that an expression sets off: it comes on quickly and dies away slowly, so
+        it does not flicker.  A still photo cannot perform, there the effect simply shows."""
+        ctx = self.ctx
+        if not ctx.live:
+            return 1.0
+        key = ("trigger", name, self.index)
+        old = ctx.store.get(key, (0.0, -1))
+        if old[1] == ctx.frame_no:
+            return old[0]
+        v = old[0] + (value - old[0]) * (rise if value > old[0] else fall)
+        ctx.store[key] = (v, ctx.frame_no)
+        return v
 
     def face_clip(self, x0, y0, x1, y1) -> np.ndarray:
         m = np.zeros((y1 - y0, x1 - x0), np.uint8)
@@ -840,6 +857,182 @@ def _rainbow(sc: Scene):
     out[y0:y1, x0:x1] = np.clip(roi * (1 - a) + col * a, 0, 255).astype(np.uint8)
 
 
+# --- set off by the expression -------------------------------------------------------------
+
+_noise_tex: np.ndarray | None = None
+_fire_lut: np.ndarray | None = None
+
+
+def _flame_noise() -> np.ndarray:
+    """Tileable cloud noise (256 x 256, 0..1)."""
+    global _noise_tex
+    if _noise_tex is None:
+        rng = np.random.default_rng(42)
+        out = np.zeros((256, 256), np.float32)
+        amp = 1.0
+        for n in (4, 8, 16, 32, 64):
+            g = rng.random((n, n)).astype(np.float32)
+            g = np.tile(g, (3, 3))
+            big = cv2.resize(g, (768, 768), interpolation=cv2.INTER_CUBIC)[256:512, 256:512]
+            out += big * amp
+            amp *= 0.55
+        out -= out.min()
+        _noise_tex = out / out.max()
+    return _noise_tex
+
+
+def _fire_colors() -> np.ndarray:
+    """Heat (0..255) to B, G, R, alpha."""
+    global _fire_lut
+    if _fire_lut is None:
+        x = np.linspace(0, 1, 256, dtype=np.float32)
+        stops = [(0.0, (0, 0, 0, 0)), (0.18, (10, 20, 150, 0.35)), (0.4, (20, 80, 240, 0.8)), (0.62, (40, 170, 255, 0.95)),
+                 (0.82, (120, 235, 255, 1.0)), (1.0, (235, 255, 255, 1.0))]
+        xs = [s[0] for s in stops]
+        _fire_lut = np.stack([np.interp(x, xs, [s[1][c] for s in stops]) for c in range(4)], axis=1).astype(np.float32)
+    return _fire_lut
+
+
+def _fire(sc: Scene):
+    """Open the mouth and breathe fire."""
+    f, t, out = sc.f, sc.t, sc.out
+    amount = sc.trigger("fire", f.expr.jaw)
+    if amount < 0.04:
+        return
+    h, w = out.shape[:2]
+    d = f.d
+    origin = (f.p(L.UPPER_LIP_INNER) + f.p(L.LOWER_LIP_INNER)) / 2
+    # out of the mouth: where the face points to, and a little downwards
+    turn = f.F[:2] / (float(np.linalg.norm(f.F)) or 1.0)
+    along = turn * 2.2 - f.up * 0.55
+    along /= float(np.linalg.norm(along)) or 1.0
+    across = np.array([-along[1], along[0]], np.float32)
+    length = (1.5 + 1.6 * amount) * d
+    reach = length * 1.05
+    spread = 0.8 * d * (0.7 + 0.5 * amount)
+    corners = np.array([origin - across * spread, origin + across * spread,
+                        origin + along * reach - across * spread * 1.6, origin + along * reach + across * spread * 1.6])
+    x0, y0 = max(0, int(corners[:, 0].min()) - 2), max(0, int(corners[:, 1].min()) - 2)
+    x1, y1 = min(w, int(corners[:, 0].max()) + 3), min(h, int(corners[:, 1].max()) + 3)
+    if x1 - x0 < 6 or y1 - y0 < 6:
+        return
+    k = 2 if d > 60 else 1   # flames are soft: compute at half size
+    gw, gh = (x1 - x0 + k - 1) // k, (y1 - y0 + k - 1) // k
+    yy, xx = np.mgrid[0:gh, 0:gw].astype(np.float32)
+    px, py = xx * k + x0 - origin[0], yy * k + y0 - origin[1]
+    s = (px * along[0] + py * along[1]) / length
+    half = d * (0.1 + 0.68 * np.clip(s, 0, 1) ** 0.75) * (0.7 + 0.5 * amount)
+    r = (px * across[0] + py * across[1]) / half
+    noise = _flame_noise()
+    n1 = cv2.remap(noise, (s * 150 - t * 330) % 256, (r * 34 + t * 37) % 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    n2 = cv2.remap(noise, (s * 330 - t * 610 + 90) % 256, (r * 70 - t * 51) % 256, cv2.INTER_LINEAR,
+                   borderMode=cv2.BORDER_WRAP)
+    body = 1.2 - 1.1 * np.clip(s, 0, 2) - 1.25 * r * r
+    heat = body + (n1 - 0.5) * (0.9 + 1.7 * np.clip(s, 0, 1)) + (n2 - 0.5) * 0.7
+    heat *= np.clip(s * 14 + 0.6, 0.0, 1.0)
+    heat = np.clip(heat * (0.75 + 0.45 * amount), 0.0, 1.0)
+    idx = (heat * 255).astype(np.uint8)
+    lut = _fire_colors()
+    col = lut[idx]
+    if k > 1:
+        col = cv2.resize(col, (gw * k, gh * k), interpolation=cv2.INTER_LINEAR)
+    col = col[: y1 - y0, : x1 - x0]
+    a = col[..., 3:4] * min(1.0, amount * 3)
+    roi = out[y0:y1, x0:x1].astype(np.float32)
+    out[y0:y1, x0:x1] = np.clip(roi * (1.0 - 0.8 * a) + col[..., :3] * a, 0, 255).astype(np.uint8)
+    # the fire lights the face from below
+    gx0, gy0 = max(0, int(origin[0] - 1.3 * d)), max(0, int(origin[1] - 1.3 * d))
+    gx1, gy1 = min(w, int(origin[0] + 1.3 * d)), min(h, int(origin[1] + 1.3 * d))
+    if gx1 - gx0 > 4 and gy1 - gy0 > 4:
+        yy, xx = np.mgrid[gy0:gy1, gx0:gx1].astype(np.float32)
+        fall = np.exp(-(((xx - origin[0]) ** 2 + (yy - origin[1]) ** 2) / (0.55 * d) ** 2))
+        flick = 0.7 + 0.3 * math.sin(t * 23.0) * math.sin(t * 7.3)
+        glow = fall[..., None] * np.array([10.0, 70.0, 150.0], np.float32) * (amount * flick)
+        roi = out[gy0:gy1, gx0:gx1].astype(np.float32)
+        out[gy0:gy1, gx0:gx1] = np.clip(roi + glow * (0.35 + roi / 255.0), 0, 255).astype(np.uint8)
+
+
+def _laser(sc: Scene):
+    """Raise the eyebrows and the eyes shoot laser beams."""
+    f, t, out = sc.f, sc.t, sc.out
+    amount = sc.trigger("laser", max(f.expr.brows, 0.0), rise=0.6, fall=0.2)
+    if amount < 0.04:
+        return
+    h, w = out.shape[:2]
+    k = max(1, int(round(max(w, h) / 480)))  # light is soft: draw small, blur, scale up
+    sw, sh = max(2, w // k), max(2, h // k)
+    core = np.zeros((sh, sw), np.float32)
+    turn = f.F[:2] / (float(np.linalg.norm(f.F)) or 1.0)
+    side = float(np.linalg.norm(turn))
+    aim = float(np.clip((side - 0.12) / 0.25, 0.0, 1.0))  # 0: looking into the camera, 1: turned away
+    flick = 0.85 + 0.15 * math.sin(t * 41.0)
+    eye_r = max(1.5, 0.075 * f.d / k)
+    for eye, sgn in ((f.eye_a, -1.0), (f.eye_b, 1.0)):
+        c = eye / k
+        if aim > 0:
+            direction = turn / max(side, 1e-3)
+            end = c + direction * (w + h) / k
+            cv2.line(core, (int(c[0]), int(c[1])), (int(end[0]), int(end[1])), float(aim), max(1, int(eye_r * 1.3)), cv2.LINE_AA)
+        # the classic glare: a streak across the eye
+        streak = (1.0 - 0.6 * aim) * f.d / k
+        for vec, ln, th in ((f.right, 1.7, 0.45), (f.up, 0.55, 0.3)):
+            a, b = c - vec * streak * ln, c + vec * streak * ln
+            cv2.line(core, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), 0.8, max(1, int(eye_r * th)), cv2.LINE_AA)
+        cv2.circle(core, (int(c[0]), int(c[1])), int(eye_r * 1.25) + 1, 1.0, -1, cv2.LINE_AA)
+    core *= amount * flick
+    halo = cv2.GaussianBlur(core, (0, 0), eye_r * 2.2) * 1.5 + cv2.GaussianBlur(core, (0, 0), eye_r * 6.0) * 1.2
+    hot = cv2.GaussianBlur(core, (0, 0), max(0.6, eye_r * 0.35))
+    light = cv2.merge([cv2.convertScaleAbs(hot, alpha=225) , cv2.convertScaleAbs(hot, alpha=225),
+                       cv2.convertScaleAbs(hot * 255 + halo * 235)])
+    light[..., 0] = cv2.add(light[..., 0], cv2.convertScaleAbs(halo, alpha=40))
+    light[..., 1] = cv2.add(light[..., 1], cv2.convertScaleAbs(halo, alpha=24))
+    cv2.add(out, cv2.resize(light, (w, h), interpolation=cv2.INTER_LINEAR), dst=out)
+
+
+def draw_puff(p: QPainter, w, h):
+    rng = np.random.default_rng(6)
+    p.setPen(Qt.NoPen)
+    for _ in range(9):
+        cx, cy = w / 2 + rng.normal(0, w * 0.13), h / 2 + rng.normal(0, h * 0.11)
+        r = w * rng.uniform(0.17, 0.27)
+        p.setBrush(_rad(cx, cy, r, [(0, _rgba(255, 255, 255, 150)), (0.6, _rgba(244, 246, 250, 90)),
+                                    (1, _rgba(235, 238, 245, 0))], cx - r * 0.2, cy - r * 0.3))
+        p.drawEllipse(QPointF(cx, cy), r, r)
+
+
+PUFF = Art(draw_puff, (300, 300), (150, 150))
+_ALL_ART.append(PUFF)
+
+
+def _steam(sc: Scene):
+    """Frown, and steam shoots out of the ears while the head turns red."""
+    f, t, out = sc.f, sc.t, sc.out
+    amount = sc.trigger("steam", f.expr.frown, rise=0.4, fall=0.08)
+    if amount < 0.04:
+        return
+    h, w = out.shape[:2]
+    # a red head
+    x0, y0, x1, y1 = (int(np.clip(v, 0, lim)) for v, lim in zip(f.bbox(0.15), (w, h, w, h)))
+    if x1 - x0 > 4 and y1 - y0 > 4:
+        m = np.zeros((y1 - y0, x1 - x0), np.uint8)
+        pts = f.pts[L.FACE_OVAL, :2] - np.array([x0, y0], np.float32)
+        cv2.fillPoly(m, [np.round(pts * 16).astype(np.int32)], 255, cv2.LINE_AA, shift=4)
+        m = cv2.GaussianBlur(m, (0, 0), max(1.0, 0.1 * f.d)).astype(np.float32) / 255.0 * (0.42 * amount)
+        roi = out[y0:y1, x0:x1].astype(np.float32)
+        red = roi * np.array([0.55, 0.55, 1.12], np.float32) + np.array([0.0, 0.0, 26.0], np.float32)
+        out[y0:y1, x0:x1] = np.clip(roi + (red - roi) * m[..., None], 0, 255).astype(np.uint8)
+    n = 8
+    for side, ear in ((-1.0, L.EAR_A), (1.0, L.EAR_B)):
+        o = f.p3(ear)
+        for i in range(n):
+            p = (t * 1.1 + i / n + _hash(i, 11) * 0.2) % 1.0
+            u = side * (0.12 + 1.15 * p ** 0.8) + 0.05 * math.sin(p * 11 + i)
+            v = 0.1 + 0.25 * p + 0.75 * p * p
+            size = 0.3 + 0.75 * p
+            opacity = min(1.0, p / 0.08) * (1.0 - p) ** 1.1 * amount * 1.25
+            sc.draw(PUFF, f.local(o, u, v, -0.1), size, roll=side * p * 2.0 + i, opacity=opacity)
+
+
 @dataclass
 class Sticker:
     key: str
@@ -856,10 +1049,12 @@ STICKERS: list[Sticker] = [
     Sticker("clown", "Clown nose", "🤡", _clown),
     Sticker("crown", "Crown", "👑", _crown),
     Sticker("partyhat", "Party hat", "🥳", _party_hat),
-    Sticker("cat", "Kitty", "🐱", _cat),
     Sticker("devil", "Little devil", "😈", _devil),
     Sticker("hearts", "In love", "😍", _hearts, animated=True),
     Sticker("rainbow", "Rainbow puke", "🌈", _rainbow, animated=True),
+    Sticker("fire", "Fire breath", "🔥", _fire, animated=True),
+    Sticker("laser", "Laser eyes", "⚡", _laser, animated=True),
+    Sticker("steam", "Steaming mad", "😤", _steam, animated=True),
 ]
 STICKER_BY_KEY = {s.key: s for s in STICKERS}
 
@@ -871,14 +1066,14 @@ def prepare_all():
 
 
 def apply_stickers(frame: np.ndarray, faces: list[Face], keys, t: float,
-                   base_faces: list[Face] | None = None) -> np.ndarray:
+                   base_faces: list[Face] | None = None, ctx=None) -> np.ndarray:
     if not keys or not faces:
         return frame
     out = frame.copy()
     for i, f in enumerate(faces):
         if f.d < 6:
             continue
-        sc = Scene(out, f, t, base_faces[i] if base_faces and i < len(base_faces) else None)
+        sc = Scene(out, f, t, base_faces[i] if base_faces and i < len(base_faces) else None, ctx, i)
         for key in keys:
             s = STICKER_BY_KEY.get(key)
             if s:
