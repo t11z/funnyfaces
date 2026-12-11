@@ -32,6 +32,10 @@ def main() -> int:
     prepare_all()
     win = MainWindow()
     win.show()
+    from .ui.tray import TrayIcon
+
+    tray = TrayIcon(win)
+    app.aboutToQuit.connect(tray.hide)
     if len(sys.argv) > 1:
         win.open_photo(sys.argv[1])
     return app.exec()
