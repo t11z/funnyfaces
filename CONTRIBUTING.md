@@ -138,8 +138,8 @@ Releases are automated with [Release Please](https://github.com/googleapis/relea
 1. Every push to `main` updates an open release pull request called `chore(main): release x.y.z`. It collects the
    changelog and bumps the version in `funnyfaces/__init__.py`.
 2. Merging that pull request creates the tag `vx.y.z` and a GitHub release with the changelog.
-3. The release workflow then builds `FunnyFaces.exe` on Windows and attaches it, together with a SHA-256 checksum,
-   to the release.
+3. The release workflow then builds the installer `FunnyFaces-Setup.exe` on Windows and attaches it, together with
+   a SHA-256 checksum, to the release.
 
 To release a specific version, add a footer `Release-As: x.y.z` to a commit on `main`.
 

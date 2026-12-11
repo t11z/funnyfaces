@@ -29,3 +29,26 @@ jobs:
         run: python tools/smoke_test.py --no-photos
         env:
           QT_QPA_PLATFORM: offscreen
+
+  installer:
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        shell: bash
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
+          git fetch --depth=1 origin "${{ github.ref }}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Build the app folder and the installer
+        shell: pwsh
+        run: .\build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FunnyFaces-Setup
+          path: dist/FunnyFaces-Setup.exe
+          retention-days: 14
