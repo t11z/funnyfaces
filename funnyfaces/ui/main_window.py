@@ -22,7 +22,6 @@ from ..safety import may_save, protect_window
 from ..stickers import STICKERS
 from ..warps import WARPS
 from .theme import Glyph, apply_mica, rgba, tokens, ui_font
-from .updates import AppMenuButton, Updates
 from .widgets import (CommandButton, FilterChip, LastPhotoButton, OverlayButton, PreviewWidget, SelectorBar,
                       ShutterButton, hbox)
 
@@ -128,6 +127,8 @@ class MainWindow(QMainWindow):
         v = QVBoxLayout(root)
         v.setContentsMargins(16, 10, 16, 16)
         v.setSpacing(12)
+
+        from .updates import AppMenuButton, Updates
 
         self.updates = Updates(self)
         title = AppMenuButton(self.updates)  # app icon and name, opens the menu (updates, About)
