@@ -1,3 +1,5 @@
+<!-- Title: use Conventional Commits, for example "feat(stickers): add a pirate hat". See CONTRIBUTING.md. -->
+
 ## What does this change?
 
 <!-- A short description. Link the issue it closes, if any: "Closes #123". -->
