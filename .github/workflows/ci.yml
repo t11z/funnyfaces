@@ -29,6 +29,8 @@ jobs:
         run: python tools/smoke_test.py --no-photos
         env:
           QT_QPA_PLATFORM: offscreen
+      - name: Update logic (versions, download, checksum)
+        run: python tools/update_test.py
 
   installer:
     runs-on: windows-latest
