@@ -22,6 +22,7 @@ from ..safety import may_save, protect_window
 from ..stickers import STICKERS
 from ..warps import WARPS
 from .theme import Glyph, apply_mica, rgba, tokens, ui_font
+from .updates import AppMenuButton, Updates
 from .widgets import (CommandButton, FilterChip, LastPhotoButton, OverlayButton, PreviewWidget, SelectorBar,
                       ShutterButton, hbox)
 
@@ -128,17 +129,15 @@ class MainWindow(QMainWindow):
         v.setContentsMargins(16, 10, 16, 16)
         v.setSpacing(12)
 
-        icon = QLabel()
-        icon.setPixmap(QPixmap(asset("icon.png")).scaled(20, 20, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        title = QLabel("Funny Faces")
-        title.setFont(ui_font(14, display=True))
+        self.updates = Updates(self)
+        title = AppMenuButton(self.updates)  # app icon and name, opens the menu (updates, About)
         self.mode = SelectorBar([(Glyph.CAMERA, tr("Camera")), (Glyph.PHOTO, tr("Edit photo"))])
         self.mode.changed.connect(lambda i: self.start_live() if i == 0 else self.open_photo())
         self.btn_open = CommandButton(Glyph.OPEN, tr("Open"), tr("Open photo (Ctrl+O)"))
         self.btn_open.clicked.connect(lambda: self.open_photo())
         self.btn_gallery = CommandButton(Glyph.FOLDER, tr("My photos"), tr("Open the folder with your photos"))
         self.btn_gallery.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(output_dir()))))
-        top = hbox(icon, 4, title, None, self.mode, None, self.btn_open, self.btn_gallery, spacing=6)
+        top = hbox(title, None, self.mode, None, self.btn_open, self.btn_gallery, spacing=6)
         # keep the selector centered: equal side widths
         v.addLayout(top)
 

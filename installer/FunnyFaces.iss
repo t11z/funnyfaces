@@ -4,6 +4,7 @@
 ; Installs per user (no administrator rights) into %LOCALAPPDATA%\Programs\Funny Faces by default. Run the setup
 ; with /ALLUSERS (or choose "for all users" in the first dialog) to install into Program Files for everyone.
 ; Silent install:  FunnyFaces-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART [/ALLUSERS]
+; Add /LAUNCH to start the app after a silent install (used by the in-app update).
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -63,3 +64,17 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; In-app update (funnyfaces/updater.py): the app runs this setup silently with /LAUNCH and quits; start the new
+; version afterwards, as the user who started the update, never elevated.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: LaunchAfterUpdate
+
+[Code]
+function LaunchAfterUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/LAUNCH') = 0 then
+      Result := True;
+end;

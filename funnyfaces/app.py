@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFont, QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -38,6 +38,8 @@ def main() -> int:
     app.aboutToQuit.connect(tray.hide)
     if len(sys.argv) > 1:
         win.open_photo(sys.argv[1])
+    # look for a newer release once the window is up; silent when offline or up to date
+    QTimer.singleShot(3000, win.updates.check_at_start)
     return app.exec()
 
 
