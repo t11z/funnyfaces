@@ -1,4 +1,6 @@
-# PyInstaller build spec: one-file Windows exe without console.
+# PyInstaller build spec: Windows app folder (dist\FunnyFaces\) without console.
+# A folder instead of a single file: a one-file exe unpacks about 180 MB to %TEMP% on every start, which
+# together with the virus scan took 30 seconds and more. installer\FunnyFaces.iss packs the folder into a setup.
 # Build with:  .\build.ps1
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
@@ -27,12 +29,18 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="FunnyFaces",
     icon="funnyfaces/assets/icon.ico",
     console=False,
     upx=False,
     version=None,
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    name="FunnyFaces",
+    upx=False,
 )

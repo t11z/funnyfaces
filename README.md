@@ -63,9 +63,15 @@ The portraits in the screenshots are AI-generated, they do not show real people.
 
 ## ⬇️ Download
 
-Get `FunnyFaces.exe` from the [latest release](https://github.com/t11z/funnyfaces/releases/latest). It is a single
-file, no installation needed. Windows SmartScreen may warn because the exe is not signed; choose *More info*, then
-*Run anyway*. Each release also lists a SHA-256 checksum.
+Get `FunnyFaces-Setup.exe` from the [latest release](https://github.com/t11z/funnyfaces/releases/latest) and run
+it. It installs for the current user without administrator rights and adds shortcuts to the Start menu and, if
+wanted, the desktop; uninstall it under *Settings > Apps*. Windows SmartScreen may warn because the setup is not
+signed; choose *More info*, then *Run anyway*. Each release also lists a SHA-256 checksum.
+
+For all users of a computer, or without questions:
+`FunnyFaces-Setup.exe /ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+
+While Funny Faces runs, its icon is in the notification area; a click brings the window to the front.
 
 ## 🚀 Run from source
 
@@ -79,18 +85,22 @@ python -m venv .venv
 
 To force a language, set `FUNNYFACES_LANG`, for example `$env:FUNNYFACES_LANG = "de"`.
 
-## 📦 Build a single .exe
+## 📦 Build the app and the installer
 
 ```powershell
-.\build.ps1
+.\build.ps1               # app folder and installer
+.\build.ps1 -NoInstaller  # app folder only
 ```
 
-Result: `dist\FunnyFaces.exe` (one file, about 185 MB, no installation needed).
+Results: `dist\FunnyFaces\FunnyFaces.exe` (the app folder, runs as it is) and `dist\FunnyFaces-Setup.exe`. The
+installer is built with [Inno Setup 6](https://jrsoftware.org/isinfo.php) from `installer\FunnyFaces.iss`; the
+script installs Inno Setup with winget or Chocolatey if it is missing. The app is a folder and not a single exe on
+purpose: a one-file exe unpacks about 180 MB on every start and took half a minute to open.
 
 ## 🔧 How it works
 
 Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
-(478 face landmarks), OpenCV, PySide6 (Qt) for the user interface, PyInstaller for packaging.
+(478 face landmarks), OpenCV, PySide6 (Qt) for the user interface, PyInstaller and Inno Setup for packaging.
 
 - **Warps** (`funnyfaces/warps.py`): chains of smooth, fold-free operations anchored to face landmarks. The
   displacement field is computed on a coarse grid, upscaled and sampled bicubically. The same field is inverted for
