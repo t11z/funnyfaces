@@ -11,6 +11,16 @@ Windows-App für lustige Fotos: Live-Webcam mit Gesichtsfiltern, oder vorhandene
 
 Tastatur: `Leertaste` Foto, `Strg+O` öffnen, `Strg+S` speichern, `R` Zufall, `Esc` zurücksetzen.
 
+## Jugendschutz
+
+- Vor jedem Speichern prüft die App das Bild lokal mit [Yahoo Open NSFW](https://github.com/yahoo/open_nsfw)
+  (BSD-2-Clause, Lizenz liegt unter `funnyfaces/assets/nsfw/`). Wird es als nicht jugendfrei eingestuft
+  (Wert ab 0,8), wird nichts gespeichert. Geprüft werden das gefilterte Bild und das Original.
+- Solange die Vorschau ein solches Bild zeigt, ist das Fenster für Screenshots und Bildschirmaufnahmen
+  gesperrt (`SetWindowDisplayAffinity`, ab Windows 10 Version 2004), es erscheint dort schwarz.
+- Das Modell läuft über OpenCV, es wird nichts ins Internet geschickt. Es erkennt vor allem eindeutig
+  pornografische Bilder und ist kein vollständiger Schutz: Abfotografieren des Bildschirms verhindert es nicht.
+
 ## Starten
 
 ```powershell

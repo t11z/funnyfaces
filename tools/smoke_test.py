@@ -55,6 +55,16 @@ def main():
         for w in WARPS[1:]:
             moved = warp_faces([Face(f) for f in faces], img.shape, w.key, 1.0, 0.0)[0]
             assert np.isfinite(moved.pts).all() and np.abs(moved.pts - faces[0]).max() < 2.0 * Face(faces[0]).d
+    # youth protection: harmless portraits must stay saveable, also with filters
+    from funnyfaces.safety import THRESHOLD, nsfw_score
+    top = 0.0
+    for p in photos:
+        img = cv2.imread(str(p))
+        fs = tracker.detect(img)
+        for _, st in states:
+            top = max(top, nsfw_score(render(img, fs, st, 1.3)))
+    assert top < THRESHOLD, f"false alarm of the youth protection: {top:.2f}"
+    print(f"youth protection: highest score on the test photos {top:.2f}, limit {THRESHOLD}")
     # smoother: a still face must get calmer, a moving face must not lag
     rng = np.random.default_rng(1)
     base = faces[0]

@@ -17,6 +17,7 @@ from ..colors import COLORS
 from ..paths import asset, output_dir
 from ..pipeline import Pipeline, to_qimage
 from ..render import FilterState, render
+from ..safety import may_save, protect_window
 from ..stickers import STICKERS
 from ..warps import WARPS
 from .theme import Glyph, apply_mica, rgba, tokens, ui_font
@@ -34,6 +35,9 @@ def read_image(path: str) -> np.ndarray | None:
         return cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
     except Exception:
         return None
+
+
+BLOCKED_TEXT = "Jugendschutz: Dieses Bild kann nicht gespeichert werden."
 
 
 def write_image(path: Path, img: np.ndarray) -> bool:
@@ -107,6 +111,11 @@ class MainWindow(QMainWindow):
         self._shortcuts()
         self._thumb_timer = QTimer(self, interval=1200, timeout=self.refresh_thumbs)
         self._thumb_timer.start()
+        # Youth protection: while the preview looks explicit, the window cannot be captured.
+        self._capture_blocked = False
+        self._explicit_until = 0.0
+        self._guard_timer = QTimer(self, interval=300, timeout=self._guard_preview)
+        self._guard_timer.start()
         self._load_last_photo()
         QTimer.singleShot(0, self.start_live)
 
@@ -210,6 +219,18 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key_R), self, activated=self.randomize)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self.reset_filters)
 
+    # ---------------------------------------------------------------- youth protection
+    def _guard_preview(self):
+        if not self.pipeline:
+            return
+        raw = self.pipeline.last_raw()
+        now = time.monotonic()
+        if not may_save(self.pipeline.last_frame(), raw[0] if raw else None):
+            self._explicit_until = now + 3.0  # stay protected a little longer than the picture
+        block = now < self._explicit_until
+        if block != self._capture_blocked and (protect_window(int(self.winId()), block) or not block):
+            self._capture_blocked = block
+
     # ---------------------------------------------------------------- thumbnails
     def refresh_thumbs(self):
         if not self.pipeline:
@@ -258,6 +279,9 @@ class MainWindow(QMainWindow):
             self.pipeline = None
 
     def _start(self, photo: np.ndarray | None):
+        if photo is not None and not may_save(photo):  # protect before the first frame is shown
+            self._explicit_until = time.monotonic() + 3.0
+            self._capture_blocked = protect_window(int(self.winId()), True)
         self._stop_pipeline()
         self.stage.set_image(None)
         self.pipeline = Pipeline(self.state, photo=photo)
@@ -357,6 +381,10 @@ class MainWindow(QMainWindow):
         frame = self.pipeline.last_frame() if self.pipeline else None
         if frame is None:
             return
+        raw = self.pipeline.last_raw()
+        if not may_save(frame, raw[0] if raw else None):
+            self.stage.show_toast(BLOCKED_TEXT)
+            return
         self.stage.do_flash()
         path = output_dir() / time.strftime("FunnyFace_%Y-%m-%d_%H-%M-%S.jpg")
         if write_image(path, frame):
@@ -371,6 +399,9 @@ class MainWindow(QMainWindow):
             return
         img = self.pipeline.render_full_photo()
         if img is None:
+            return
+        if not may_save(img, self.pipeline.photo):  # the filtered and the original picture
+            self.stage.show_toast(BLOCKED_TEXT)
             return
         default = str(output_dir() / f"{Path(self.photo_path).stem}_funny.jpg")
         path, _ = QFileDialog.getSaveFileName(self, "Foto speichern", default, "JPEG (*.jpg);;PNG (*.png)")
