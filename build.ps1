@@ -13,4 +13,4 @@ if (-not (Test-Path funnyfaces\assets\face_landmarker.task)) {
 }
 
 .\.venv\Scripts\pyinstaller --noconfirm --clean FunnyFaces.spec
-Write-Host "Fertig: dist\FunnyFaces.exe"
+Write-Host "Done: dist\FunnyFaces.exe"

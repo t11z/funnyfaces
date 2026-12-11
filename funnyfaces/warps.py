@@ -173,19 +173,19 @@ def _big_chin(mx, my, f: Face, k, t):
 
 
 WARPS: list[Warp] = [
-    Warp("none", "Keine", "🙂", lambda mx, my, f, k, t: (mx, my)),
-    Warp("big_eyes", "Glubschaugen", "👀", _big_eyes),
-    Warp("baby", "Babyface", "👶", _baby),
-    Warp("tiny", "Mini-Gesicht", "🤏", _tiny_face),
-    Warp("big_nose", "Riesennase", "👃", _big_nose),
-    Warp("big_mouth", "Großmaul", "👄", _big_mouth),
-    Warp("grin", "Dauergrinsen", "😁", _grin),
-    Warp("chubby", "Pausbacken", "🐹", _chubby),
-    Warp("big_chin", "Riesenkinn", "🌙", _big_chin),
+    Warp("none", "None", "🙂", lambda mx, my, f, k, t: (mx, my)),
+    Warp("big_eyes", "Bug eyes", "👀", _big_eyes),
+    Warp("baby", "Baby face", "👶", _baby),
+    Warp("tiny", "Tiny face", "🤏", _tiny_face),
+    Warp("big_nose", "Big nose", "👃", _big_nose),
+    Warp("big_mouth", "Big mouth", "👄", _big_mouth),
+    Warp("grin", "Big grin", "😁", _grin),
+    Warp("chubby", "Chubby cheeks", "🐹", _chubby),
+    Warp("big_chin", "Big chin", "🌙", _big_chin),
     Warp("alien", "Alien", "👽", _alien),
-    Warp("egghead", "Eierkopf", "🥚", _egghead),
-    Warp("long", "Langgesicht", "🐴", _long_face),
-    Warp("wide", "Breitgesicht", "🐸", _wide_face),
+    Warp("egghead", "Egghead", "🥚", _egghead),
+    Warp("long", "Long face", "🐴", _long_face),
+    Warp("wide", "Wide face", "🐸", _wide_face),
 ]
 WARP_BY_KEY = {w.key: w for w in WARPS}
 

@@ -11,6 +11,7 @@ import numpy as np
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
+from .i18n import tr
 from .landmarks import Smoother
 from .render import FilterState, render
 from .tracker import FaceTracker
@@ -31,7 +32,7 @@ class _FakeCamera:
     def __init__(self, path: str):
         self.img = cv2.imread(path)
         if self.img is None:
-            raise RuntimeError(f"Testbild nicht lesbar: {path}")
+            raise RuntimeError(f"Cannot read test image: {path}")
         s = 1280 / max(self.img.shape[:2])
         self.img = cv2.resize(self.img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
         self.t0 = time.monotonic()
@@ -111,7 +112,7 @@ class Pipeline(QThread):
     def _run_live(self):
         cap = open_camera(self.camera_index)
         if cap is None:
-            self.failed.emit("Keine Kamera gefunden.")
+            self.failed.emit(tr("No camera found."))
             return
         tracker = FaceTracker(video=True)
         smooth = Smoother()
@@ -123,7 +124,7 @@ class Pipeline(QThread):
                 if not ok or frame is None:
                     misses += 1
                     if misses > 50:
-                        self.failed.emit("Die Kamera liefert keine Bilder.")
+                        self.failed.emit(tr("The camera delivers no pictures."))
                         return
                     time.sleep(0.02)
                     continue

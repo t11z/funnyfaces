@@ -455,17 +455,17 @@ class ColorFx:
 COLORS: list[ColorFx] = [
     ColorFx("none", "Original", "🎨", lambda fr, fa, t: fr),
     ColorFx("glow", "Glow", "✨", _glow),
-    ColorFx("cinema", "Kino", "🎬", _cinema),
+    ColorFx("cinema", "Cinema", "🎬", _cinema),
     ColorFx("noir", "Film Noir", "🎩", _noir),
-    ColorFx("retro", "Opas Foto", "📜", _retro),
+    ColorFx("retro", "Vintage", "📜", _retro),
     ColorFx("comic", "Comic", "💥", _comic),
     ColorFx("popart", "Pop-Art", "🖼️", _popart),
     ColorFx("neon", "Neon", "🌃", _neon, animated=True),
-    ColorFx("thermal", "Wärmebild", "🔥", _thermal),
-    ColorFx("hulk", "Grünling", "🟢", _hulk),
-    ColorFx("smurf", "Blaumann", "🔵", _smurf),
-    ColorFx("tomato", "Tomatenkopf", "🍅", _tomato),
-    ColorFx("censored", "Zensiert", "🔲", _censored),
+    ColorFx("thermal", "Thermal", "🔥", _thermal),
+    ColorFx("hulk", "Ogre", "🟢", _hulk),
+    ColorFx("smurf", "Blueberry", "🔵", _smurf),
+    ColorFx("tomato", "Tomato", "🍅", _tomato),
+    ColorFx("censored", "Censored", "🔲", _censored),
 ]
 COLOR_BY_KEY = {c.key: c for c in COLORS}
 

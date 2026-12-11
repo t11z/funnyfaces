@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QButtonGroup, QFileDialog, QHBoxLayout, QLabel, Q
                                QSlider, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..colors import COLORS
+from ..i18n import tr
 from ..paths import asset, output_dir
 from ..pipeline import Pipeline, to_qimage
 from ..render import FilterState, render
@@ -24,7 +25,7 @@ from .theme import Glyph, apply_mica, rgba, tokens, ui_font
 from .widgets import (CommandButton, FilterChip, LastPhotoButton, OverlayButton, PreviewWidget, SelectorBar,
                       ShutterButton, hbox)
 
-IMAGE_FILTER = "Bilder (*.jpg *.jpeg *.png *.bmp *.webp *.tif *.tiff)"
+IMAGE_FILTER = tr("Images") + " (*.jpg *.jpeg *.png *.bmp *.webp *.tif *.tiff)"
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 THUMB = 128
 
@@ -37,7 +38,7 @@ def read_image(path: str) -> np.ndarray | None:
         return None
 
 
-BLOCKED_TEXT = "Jugendschutz: Dieses Bild kann nicht gespeichert werden."
+BLOCKED_TEXT = tr("Content filter: this picture cannot be saved.")
 
 
 def write_image(path: Path, img: np.ndarray) -> bool:
@@ -75,8 +76,8 @@ class Stage(PreviewWidget):
 
     def __init__(self):
         super().__init__()
-        self.btn_timer = OverlayButton(Glyph.TIMER, "Selbstauslöser 3 Sekunden", checkable=True, parent=self)
-        self.btn_mirror = OverlayButton(Glyph.MIRROR, "Spiegeln", checkable=True, parent=self)
+        self.btn_timer = OverlayButton(Glyph.TIMER, tr("Self-timer, 3 seconds"), checkable=True, parent=self)
+        self.btn_mirror = OverlayButton(Glyph.MIRROR, tr("Mirror"), checkable=True, parent=self)
         self.btn_mirror.setChecked(True)
         self.shutter = ShutterButton(self)
         self.last_photo = LastPhotoButton(self)
@@ -131,11 +132,11 @@ class MainWindow(QMainWindow):
         icon.setPixmap(QPixmap(asset("icon.png")).scaled(20, 20, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         title = QLabel("Funny Faces")
         title.setFont(ui_font(14, display=True))
-        self.mode = SelectorBar([(Glyph.CAMERA, "Kamera"), (Glyph.PHOTO, "Foto bearbeiten")])
+        self.mode = SelectorBar([(Glyph.CAMERA, tr("Camera")), (Glyph.PHOTO, tr("Edit photo"))])
         self.mode.changed.connect(lambda i: self.start_live() if i == 0 else self.open_photo())
-        self.btn_open = CommandButton(Glyph.OPEN, "Öffnen", "Foto öffnen (Strg+O)")
+        self.btn_open = CommandButton(Glyph.OPEN, tr("Open"), tr("Open photo (Ctrl+O)"))
         self.btn_open.clicked.connect(lambda: self.open_photo())
-        self.btn_gallery = CommandButton(Glyph.FOLDER, "Meine Fotos", "Ordner mit deinen Fotos öffnen")
+        self.btn_gallery = CommandButton(Glyph.FOLDER, tr("My photos"), tr("Open the folder with your photos"))
         self.btn_gallery.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(output_dir()))))
         top = hbox(icon, 4, title, None, self.mode, None, self.btn_open, self.btn_gallery, spacing=6)
         # keep the selector centered: equal side widths
@@ -152,29 +153,29 @@ class MainWindow(QMainWindow):
         cv = QVBoxLayout(card)
         cv.setContentsMargins(12, 6, 12, 8)
         cv.setSpacing(2)
-        self.cats = SelectorBar([("", "Gesicht verformen"), ("", "Farben"), ("", "Accessoires")])
+        self.cats = SelectorBar([("", tr("Warp face")), ("", tr("Colors")), ("", tr("Accessories"))])
         self.cats.changed.connect(self._set_category)
-        self.strength_label = QLabel("Stärke")
+        self.strength_label = QLabel(tr("Strength"))
         self.strength_label.setStyleSheet(f"color: {rgba(tokens().text2)}; font-size: 13px;")
         self.strength = QSlider(Qt.Horizontal)
         self.strength.setRange(10, 100)
         self.strength.setValue(int(self.state.strength * 100))
         self.strength.setFixedWidth(160)
         self.strength.valueChanged.connect(lambda val: self.state.update(strength=val / 100))
-        self.btn_random = CommandButton(Glyph.SHUFFLE, "Zufall", "Zufällige Kombination (R)")
+        self.btn_random = CommandButton(Glyph.SHUFFLE, tr("Random"), tr("Random combination (R)"))
         self.btn_random.clicked.connect(self.randomize)
-        self.btn_reset = CommandButton(Glyph.RESET, "Zurücksetzen", "Alle Filter entfernen (Esc)")
+        self.btn_reset = CommandButton(Glyph.RESET, tr("Reset"), tr("Remove all filters (Esc)"))
         self.btn_reset.clicked.connect(self.reset_filters)
         cv.addLayout(hbox(self.cats, None, self.strength_label, self.strength, 16, self.btn_random,
                           self.btn_reset, spacing=6))
 
         self.strips = QStackedWidget()
         self.strips.setFixedHeight(120)
-        self.warp_group, self.warp_chips = self._strip([(w.name, w.icon) for w in WARPS], True)
+        self.warp_group, self.warp_chips = self._strip([(tr(w.name), w.icon) for w in WARPS], True)
         self.warp_group.idClicked.connect(lambda i: self.state.update(warp=WARPS[i].key))
-        self.color_group, self.color_chips = self._strip([(c.name, c.icon) for c in COLORS], True)
+        self.color_group, self.color_chips = self._strip([(tr(c.name), c.icon) for c in COLORS], True)
         self.color_group.idClicked.connect(lambda i: self.state.update(color=COLORS[i].key))
-        self.sticker_group, self.sticker_chips = self._strip([(s.name, s.icon) for s in STICKERS], False)
+        self.sticker_group, self.sticker_chips = self._strip([(tr(s.name), s.icon) for s in STICKERS], False)
         self.sticker_group.idToggled.connect(lambda i, on: self.state.toggle_sticker(STICKERS[i].key, on))
         self.warp_chips[0].setChecked(True)
         self.color_chips[0].setChecked(True)
@@ -219,7 +220,7 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key_R), self, activated=self.randomize)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self.reset_filters)
 
-    # ---------------------------------------------------------------- youth protection
+    # ---------------------------------------------------------------- content filter
     def _guard_preview(self):
         if not self.pipeline:
             return
@@ -296,9 +297,9 @@ class MainWindow(QMainWindow):
         self.stage.btn_mirror.show()
         self.stage.btn_timer.show()
         self.stage.shutter.glyph = ""
-        self.stage.shutter.setToolTip("Foto aufnehmen (Leertaste)")
+        self.stage.shutter.setToolTip(tr("Take photo (Space)"))
         self.stage.empty_glyph = Glyph.CAMERA
-        self.stage.empty_title = "Kamera wird gestartet …"
+        self.stage.empty_title = tr("Starting camera …")
         self.stage.empty_text = ""
         self.stage.empty_action = ""
         self._thumb_timer.start()
@@ -307,22 +308,22 @@ class MainWindow(QMainWindow):
     def open_photo(self, path: str | None = None):
         if not path:
             start = str(Path.home() / "Pictures")
-            path, _ = QFileDialog.getOpenFileName(self, "Foto öffnen", start, IMAGE_FILTER)
+            path, _ = QFileDialog.getOpenFileName(self, tr("Open photo"), start, IMAGE_FILTER)
             if not path:
                 self.mode.set_index(1 if self.photo_path else 0)
                 return
         img = read_image(path)
         if img is None:
-            self.stage.show_toast("Dieses Bild kann leider nicht geöffnet werden")
+            self.stage.show_toast(tr("Sorry, this picture cannot be opened"))
             return
         self.photo_path = path
         self.mode.set_index(1)
         self.stage.btn_mirror.hide()
         self.stage.btn_timer.hide()
         self.stage.shutter.glyph = Glyph.SAVE
-        self.stage.shutter.setToolTip("Bearbeitetes Foto speichern (Strg+S)")
+        self.stage.shutter.setToolTip(tr("Save edited photo (Ctrl+S)"))
         self.stage.empty_glyph = Glyph.PHOTO
-        self.stage.empty_title = "Gesichter werden gesucht …"
+        self.stage.empty_title = tr("Looking for faces …")
         self.stage.empty_text = ""
         self.stage.empty_action = ""
         self._thumb_timer.stop()  # a still photo only needs its thumbnails once
@@ -333,21 +334,21 @@ class MainWindow(QMainWindow):
         if n_faces:
             self.stage.hint = ""
         elif self.photo_path is None:
-            self.stage.hint = "Kein Gesicht erkannt – schau in die Kamera"
+            self.stage.hint = tr("No face detected – look into the camera")
         else:
-            self.stage.hint = "In diesem Foto wurde kein Gesicht gefunden"
+            self.stage.hint = tr("No face was found in this photo")
         self.stage.set_image(img)
 
     def on_failed(self, msg: str):
         self.stage.set_image(None)
         if self.photo_path is None:
             self.stage.empty_glyph = Glyph.CAMERA
-            self.stage.empty_title = "Keine Kamera gefunden"
-            self.stage.empty_text = ("Schließe eine Webcam an oder erlaube Desktop-Apps den Kamerazugriff "
-                                     "unter Einstellungen › Datenschutz › Kamera.")
-            self.stage.empty_action = "Foto öffnen"
+            self.stage.empty_title = tr("No camera found")
+            self.stage.empty_text = tr("Connect a webcam, or allow desktop apps to use the camera "
+                                       "under Settings › Privacy & security › Camera.")
+            self.stage.empty_action = tr("Open photo")
         else:
-            self.stage.empty_title = "Das hat nicht geklappt"
+            self.stage.empty_title = tr("That did not work")
             self.stage.empty_text = msg
         self.stage.update()
 
@@ -389,7 +390,7 @@ class MainWindow(QMainWindow):
         path = output_dir() / time.strftime("FunnyFace_%Y-%m-%d_%H-%M-%S.jpg")
         if write_image(path, frame):
             self._set_last(path, frame)
-            self.stage.show_toast("Gespeichert in Bilder › Funny Faces")
+            self.stage.show_toast(tr("Saved to Pictures › Funny Faces"))
 
     def save_current(self):
         if not self.pipeline:
@@ -404,7 +405,7 @@ class MainWindow(QMainWindow):
             self.stage.show_toast(BLOCKED_TEXT)
             return
         default = str(output_dir() / f"{Path(self.photo_path).stem}_funny.jpg")
-        path, _ = QFileDialog.getSaveFileName(self, "Foto speichern", default, "JPEG (*.jpg);;PNG (*.png)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("Save photo"), default, "JPEG (*.jpg);;PNG (*.png)")
         if not path:
             return
         p = Path(path)
@@ -413,9 +414,9 @@ class MainWindow(QMainWindow):
         if write_image(p, img):
             self._set_last(p, img)
             self.stage.do_flash()
-            self.stage.show_toast(f"Gespeichert: {p.name}")
+            self.stage.show_toast(tr("Saved: {name}").format(name=p.name))
         else:
-            self.stage.show_toast("Speichern fehlgeschlagen")
+            self.stage.show_toast(tr("Saving failed"))
 
     def randomize(self):
         wi = random.randrange(1, len(WARPS))

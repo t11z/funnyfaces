@@ -850,16 +850,16 @@ class Sticker:
 
 
 STICKERS: list[Sticker] = [
-    Sticker("sunglasses", "Sonnenbrille", "🕶️", _sunglasses),
-    Sticker("nerd", "Nerd-Brille", "🤓", _nerd),
-    Sticker("moustache", "Schnurrbart", "🥸", _moustache),
-    Sticker("clown", "Clownsnase", "🤡", _clown),
-    Sticker("crown", "Krone", "👑", _crown),
-    Sticker("partyhat", "Partyhut", "🥳", _party_hat),
-    Sticker("cat", "Kätzchen", "🐱", _cat),
-    Sticker("devil", "Teufelchen", "😈", _devil),
-    Sticker("hearts", "Verliebt", "😍", _hearts, animated=True),
-    Sticker("rainbow", "Regenbogen-Spucke", "🌈", _rainbow, animated=True),
+    Sticker("sunglasses", "Sunglasses", "🕶️", _sunglasses),
+    Sticker("nerd", "Nerd glasses", "🤓", _nerd),
+    Sticker("moustache", "Moustache", "🥸", _moustache),
+    Sticker("clown", "Clown nose", "🤡", _clown),
+    Sticker("crown", "Crown", "👑", _crown),
+    Sticker("partyhat", "Party hat", "🥳", _party_hat),
+    Sticker("cat", "Kitty", "🐱", _cat),
+    Sticker("devil", "Little devil", "😈", _devil),
+    Sticker("hearts", "In love", "😍", _hearts, animated=True),
+    Sticker("rainbow", "Rainbow puke", "🌈", _rainbow, animated=True),
 ]
 STICKER_BY_KEY = {s.key: s for s in STICKERS}
 

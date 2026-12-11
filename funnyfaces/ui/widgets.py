@@ -6,6 +6,7 @@ from PySide6.QtCore import (Property, QEasingCurve, QPointF, QPropertyAnimation,
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy, QWidget
 
+from ..i18n import tr
 from .theme import icon_font, tokens, ui_font
 
 
@@ -299,7 +300,7 @@ class PreviewWidget(QWidget):
         self.toast = ""
         self.hint = ""
         self.empty_glyph = ""
-        self.empty_title = "Kamera wird gestartet …"
+        self.empty_title = tr("Starting camera …")
         self.empty_text = ""
         self.empty_action = ""
         self.setMinimumSize(480, 320)
@@ -423,7 +424,7 @@ class LastPhotoButton(_Hoverable):
         super().__init__(parent)
         self.setFixedSize(44, 44)
         self.pix: QPixmap | None = None
-        self.setToolTip("Letztes Foto öffnen")
+        self.setToolTip(tr("Open latest photo"))
         self.hide()
 
     def set_image(self, img: QImage):

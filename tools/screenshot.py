@@ -3,6 +3,7 @@
 Usage: python tools/screenshot.py <out.png> [warp] [color] [sticker,sticker] [page] [photo]
 Set FUNNYFACES_FAKE_CAM=<image> to simulate a webcam.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -52,7 +53,7 @@ def main():
         g = w.frameGeometry()
         r = w.devicePixelRatioF()
         shot = ImageGrab.grab(bbox=(int(g.x() * r), int(g.y() * r), int((g.x() + g.width()) * r), int((g.y() + g.height()) * r)), all_screens=True)
-        if shot.getbbox() is None:  # locked or remote screen: let Qt paint the window instead
+        if shot.getbbox() is None or os.environ.get("FF_GRAB") == "qt":  # locked or remote screen: let Qt paint the window
             w.grab().save(out)
         else:
             shot.save(out)

@@ -1,5 +1,5 @@
 """Runs every filter on the test photos (content*.jpg or the given files), checks the output and
-prints the render time for a 1280 px frame.  Usage: python tools/smoke_test.py [photo ...]"""
+prints the render time for a 1280 px frame.  Usage: python tools/smoke_test.py [photo ... | --no-photos]"""
 import glob
 import sys
 import time
@@ -23,12 +23,34 @@ def main():
     app = QGuiApplication(sys.argv[:1])  # noqa: F841
     prepare_all()
     photos = sys.argv[1:] or sorted(glob.glob(str(Path(__file__).resolve().parents[1] / "content*.jpg")))
-    assert photos, "no test photos"
-    tracker = FaceTracker(video=False)
+    if "--no-photos" in sys.argv:
+        photos = []
     states = ([(f"warp {w.key}", FilterState(warp=w.key, strength=1.0)) for w in WARPS[1:]]
               + [(f"color {c.key}", FilterState(color=c.key)) for c in COLORS[1:]]
               + [(f"sticker {s.key}", FilterState(stickers={s.key})) for s in STICKERS]
               + [("everything", FilterState(warp="big_eyes", color="glow", stickers={s.key for s in STICKERS}))])
+    # translations: every language file must cover exactly the texts the code asks for
+    import ast
+    import json
+    root = Path(__file__).resolve().parents[1] / "funnyfaces"
+    wanted = {x.name for x in [*WARPS, *COLORS, *STICKERS]}
+    for src in root.rglob("*.py"):
+        for node in ast.walk(ast.parse(src.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr" and isinstance(node.args[0], ast.Constant):
+                wanted.add(node.args[0].value)
+    langs = sorted((root / "assets" / "lang").glob("*.json"))
+    for lang in langs:
+        have = set(json.loads(lang.read_text(encoding="utf-8")))
+        assert have == wanted, f"{lang.name}: missing {sorted(wanted - have)}, unused {sorted(have - wanted)}"
+    print(f"translations: {len(wanted)} texts, complete in {', '.join(x.stem for x in langs)}")
+    if not photos:  # e.g. in CI: no portraits in the repository
+        blank = np.random.default_rng(0).integers(0, 255, (360, 480, 3), dtype=np.uint8)
+        for name, st in states:
+            assert render(blank, [], st, 1.0).shape == blank.shape, name
+        print(f"OK without test photos: {len(states)} filters on a picture without faces. "
+              "Put portraits as content*.jpg into the repository root for the full test.")
+        return
+    tracker = FaceTracker(video=False)
     worst: dict[str, float] = {}
     for photo in photos:
         img = cv2.imread(photo)
@@ -55,7 +77,7 @@ def main():
         for w in WARPS[1:]:
             moved = warp_faces([Face(f) for f in faces], img.shape, w.key, 1.0, 0.0)[0]
             assert np.isfinite(moved.pts).all() and np.abs(moved.pts - faces[0]).max() < 2.0 * Face(faces[0]).d
-    # youth protection: harmless portraits must stay saveable, also with filters
+    # content filter: harmless portraits must stay saveable, also with filters
     from funnyfaces.safety import THRESHOLD, nsfw_score
     top = 0.0
     for p in photos:
@@ -63,8 +85,8 @@ def main():
         fs = tracker.detect(img)
         for _, st in states:
             top = max(top, nsfw_score(render(img, fs, st, 1.3)))
-    assert top < THRESHOLD, f"false alarm of the youth protection: {top:.2f}"
-    print(f"youth protection: highest score on the test photos {top:.2f}, limit {THRESHOLD}")
+    assert top < THRESHOLD, f"false alarm of the content filter: {top:.2f}"
+    print(f"content filter: highest score on the test photos {top:.2f}, limit {THRESHOLD}")
     # smoother: a still face must get calmer, a moving face must not lag
     rng = np.random.default_rng(1)
     base = faces[0]
