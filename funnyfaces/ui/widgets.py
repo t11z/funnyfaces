@@ -287,6 +287,41 @@ class OverlayButton(_Hoverable):
         p.drawText(r, Qt.AlignCenter, self.glyph)
 
 
+class PillButton(_Hoverable):
+    """Translucent button with icon and text that floats on top of the preview."""
+
+    def __init__(self, glyph: str, text: str, tooltip: str = "", parent=None):
+        super().__init__(parent)
+        self.glyph = glyph
+        self.setToolTip(tooltip or text)
+        self.setFixedHeight(40)
+        self.set_label(text)
+
+    def set_label(self, text: str):
+        self.label = text
+        from PySide6.QtGui import QFontMetrics
+
+        self.setFixedWidth(QFontMetrics(ui_font(13, QFont.DemiBold)).horizontalAdvance(text) + (56 if self.glyph else 32))
+        self.update()
+
+    def paintEvent(self, e):
+        t = tokens()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(0, 0, 0, 170 if self._hover else 125))
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        p.setPen(QColor("white"))
+        x = 16.0
+        if self.glyph:
+            p.setFont(icon_font(16))
+            p.drawText(QRectF(12, 0, 24, self.height()), Qt.AlignCenter, self.glyph)
+            x = 40.0
+        p.setFont(ui_font(13, QFont.DemiBold))
+        p.drawText(QRectF(x, 0, self.width() - x - 8, self.height()), Qt.AlignVCenter | Qt.AlignLeft, self.label)
+
+
 class PreviewWidget(QWidget):
     """Shows the rendered frame with rounded corners plus overlays (countdown, flash, toast)."""
 
@@ -296,6 +331,7 @@ class PreviewWidget(QWidget):
         super().__init__(parent)
         self.image: QImage | None = None
         self.countdown = 0
+        self.recording = 0.0  # seconds left while a clip is recorded
         self.flash = 0.0
         self.toast = ""
         self.hint = ""
@@ -403,6 +439,18 @@ class PreviewWidget(QWidget):
             p.setPen(QPen(QColor(0, 0, 0, 60), 8))
             p.drawPath(path)
             p.fillPath(path, QColor(255, 255, 255))
+        if self.recording > 0:
+            text = tr("Recording … {seconds} s").format(seconds=max(1, int(self.recording + 0.999)))
+            p.setFont(ui_font(13, QFont.DemiBold))
+            w = p.fontMetrics().horizontalAdvance(text) + 52
+            r = QRectF(full.left() + 16, full.top() + 16, w, 32)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(32, 32, 32, 210))
+            p.drawRoundedRect(r, 16, 16)
+            p.setBrush(QColor(240, 48, 58))
+            p.drawEllipse(QPointF(r.left() + 18, r.center().y()), 6, 6)
+            p.setPen(QColor("white"))
+            p.drawText(r.adjusted(34, 0, -12, 0), Qt.AlignVCenter | Qt.AlignLeft, text)
         if self.toast:
             self._pill(p, self.toast, full.center().x(), full.top() + 30)
 

@@ -4,7 +4,7 @@
 
 # Funny Faces 🤪
 
-**Bug eyes, a crown and a moustache for your webcam.**<br>
+**Bug eyes, a tiger face and a ghost for your webcam.**<br>
 A Windows app for funny photos: put face filters on your live camera picture, or load a photo and edit it.
 
 [![CI](https://github.com/t11z/funnyfaces/actions/workflows/ci.yml/badge.svg)](https://github.com/t11z/funnyfaces/actions/workflows/ci.yml)
@@ -24,14 +24,19 @@ A Windows app for funny photos: put face filters on your live camera picture, or
 | --- | --- |
 | 👀 **Warp the face** | Bug eyes, baby face, tiny face, big nose, big mouth, big grin, chubby cheeks, big chin, alien, egghead, long face, wide face. The strength is adjustable. |
 | 🎨 **Colors** | Glow (beauty look), cinema, film noir, vintage, comic, pop art, neon, thermal and censored. Ogre, blueberry and tomato dye only the skin. |
-| 👑 **Accessories** | Sunglasses, nerd glasses, moustache, clown nose, crown, party hat, kitty, little devil, in love (rising hearts) and rainbow puke (open your mouth!). They follow the head in 3D and can be combined. |
+| 👑 **Accessories** | Sunglasses, nerd glasses, moustache, clown nose, crown, party hat, little devil, in love (rising hearts) and rainbow puke. Three react to your face: fire breath (open your mouth), laser eyes (raise your eyebrows) and steaming mad (frown). They follow the head in 3D and can be combined. |
+| 🐯 **Masks** | Puppy, tiger, panda, bunny, kitty and frog with ears that twitch, plus sugar skull, zombie and clown makeup. The paint sits on the face like real face paint: it follows every expression and keeps the light of the room. |
+| 👻 **Magic** | Ghost, invisible head, cloak of invisibility, face swap, clones and time scan. For the see-through effects, record the empty background once: step out of the picture for three seconds. |
+| 🚀 **Backdrops** | Outer space, under water and jungle replace the room behind you, without a green screen. |
+| 🖼️ **Frames** | Museum, instant photo, wanted poster, cover star, breaking news and stamp. |
+| 🎬 **Clips** | Record three seconds of the animated picture as MP4 or GIF. |
 | 📸 **Camera and photos** | Live webcam with self-timer and mirror, or open a photo and save it in full resolution. Drag and drop works too. |
 | 👨‍👩‍👧 **Several faces** | Everyone in the picture gets the filter. |
 | 🎲 **Random** | One key for a random combination. |
 | 🪟 **Windows 11 look** | Mica backdrop, system accent color, light or dark following the system. |
 | 🌍 **Languages** | English and German, following the Windows display language. [Add yours!](CONTRIBUTING.md#add-a-language) |
 
-Photos are saved to `Pictures\Funny Faces`.
+Photos and clips are saved to `Pictures\Funny Faces`.
 
 ## 🖼️ Screenshots
 
@@ -100,7 +105,7 @@ purpose: a one-file exe unpacks about 180 MB on every start and took half a minu
 ## 🔧 How it works
 
 Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
-(478 face landmarks), OpenCV, PySide6 (Qt) for the user interface, PyInstaller and Inno Setup for packaging.
+(478 face landmarks and expression scores), the MediaPipe selfie segmenter, OpenCV, PySide6 (Qt) for the user interface, PyInstaller and Inno Setup for packaging.
 
 - **Warps** (`funnyfaces/warps.py`): chains of smooth, fold-free operations anchored to face landmarks. The
   displacement field is computed on a coarse grid, upscaled and sampled bicubically. The same field is inverted for
@@ -112,6 +117,15 @@ Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutio
   files) and kept as a mip pyramid. It is placed in the 3D coordinate frame of the head, so it follows turning,
   nodding and tilting. Temple arms of glasses show on the near side, there are soft shadows on the face, and the
   brightness adapts to the scene.
+- **Masks** (`funnyfaces/masks.py`, `funnyfaces/mesh.py`): a texture is painted once in the flat layout of
+  MediaPipe's canonical face mesh and then mapped onto the tracked face triangle by triangle. The shading of the
+  real skin is transferred onto the paint, so it does not look pasted on. Ears and noses are accessories in the 3D
+  frame of the head.
+- **Magic, backdrops and frames** (`funnyfaces/magic.py`, `funnyfaces/backdrops.py`, `funnyfaces/frames.py`): a
+  `Context` (`funnyfaces/context.py`) holds what these effects share for one picture source: the person mask from
+  the selfie segmenter (snapped to edges with a guided filter and smoothed over time), the recorded empty
+  background with its exposure matched to the current frame, the smoothed expressions and the last frames.
+  Without a recorded background, the see-through effects fall back to an estimate painted from the surroundings.
 - **Steady picture** (`funnyfaces/landmarks.py`): a One Euro filter smooths the landmarks, strongly while the head
   is still and hardly at all during fast movement.
 - **Translations** (`funnyfaces/i18n.py`): English is the source language, other languages are JSON files in
@@ -123,7 +137,8 @@ Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutio
   without a webcam.
 - `tools\smoke_test.py` runs every filter on your test photos, checks the translations and the content filter,
   and measures render times.
-- `tools\sheet.py` and `tools\closeup.py` render overviews of all effects, `tools\screenshot.py` takes a
+- `tools\sheet.py` and `tools\closeup.py` render overviews of all effects, `tools\preview.py` renders one
+  combination (also as a simulated live sequence, with a background plate), `tools\screenshot.py` takes a
   screenshot of the window.
 
 ## 🤝 Contributing
@@ -131,7 +146,7 @@ Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutio
 Contributions are very welcome, and you do not need to be an expert:
 
 - 🌍 **Translate** the app into your language, it is a single JSON file
-- 🎩 **Draw a new accessory** or invent a new warp or color look
+- 🎩 **Draw a new accessory, mask or frame** or invent a new warp or color look
 - 🐛 **Report a bug** or fix one
 - 📖 **Improve the docs**
 
