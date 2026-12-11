@@ -1,28 +1,57 @@
-# Funny Faces
+<div align="center">
+
+<img src="funnyfaces/assets/icon.png" width="96" alt="Funny Faces icon">
+
+# Funny Faces 🤪
+
+**Bug eyes, a crown and a moustache for your webcam.**<br>
+A Windows app for funny photos: put face filters on your live camera picture, or load a photo and edit it.
 
 [![CI](https://github.com/t11z/funnyfaces/actions/workflows/ci.yml/badge.svg)](https://github.com/t11z/funnyfaces/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-A Windows app for funny photos: put face filters on your live webcam picture, or load a photo and edit it.
-Everything runs on your own computer, nothing is uploaded.
+<img src="docs/screenshot-accessories.png" width="820" alt="Funny Faces with a party hat and a moustache on a portrait">
 
-## Features
+</div>
 
-- **Warp the face** (adjustable strength): bug eyes, baby face, tiny face, big nose, big mouth, big grin,
-  chubby cheeks, big chin, alien, egghead, long face, wide face
-- **Colors**: glow (beauty look), cinema, film noir, vintage, comic, pop art, neon, thermal, plus ogre, blueberry
-  and tomato (these dye only the skin), censored
-- **Accessories** (follow the head in 3D, can be combined): sunglasses, nerd glasses, moustache, clown nose, crown,
-  party hat, kitty, little devil, in love (rising hearts), rainbow puke (open your mouth!)
-- Self-timer, mirror, random combination, drag and drop of photos, several faces at once
-- Photos are saved to `Pictures\Funny Faces`
-- Windows 11 look: Mica backdrop, system accent color, light or dark following the system
-- English and German user interface, following the Windows display language
-  ([add your language](CONTRIBUTING.md#add-a-language))
+🔒 Everything runs on your own computer. Nothing is uploaded, there is no account and no telemetry.
 
-Keyboard: `Space` take photo, `Ctrl+O` open, `Ctrl+S` save, `R` random, `Esc` reset.
+## ✨ Features
 
-## Content filter
+| | |
+| --- | --- |
+| 👀 **Warp the face** | Bug eyes, baby face, tiny face, big nose, big mouth, big grin, chubby cheeks, big chin, alien, egghead, long face, wide face. The strength is adjustable. |
+| 🎨 **Colors** | Glow (beauty look), cinema, film noir, vintage, comic, pop art, neon, thermal and censored. Ogre, blueberry and tomato dye only the skin. |
+| 👑 **Accessories** | Sunglasses, nerd glasses, moustache, clown nose, crown, party hat, kitty, little devil, in love (rising hearts) and rainbow puke (open your mouth!). They follow the head in 3D and can be combined. |
+| 📸 **Camera and photos** | Live webcam with self-timer and mirror, or open a photo and save it in full resolution. Drag and drop works too. |
+| 👨‍👩‍👧 **Several faces** | Everyone in the picture gets the filter. |
+| 🎲 **Random** | One key for a random combination. |
+| 🪟 **Windows 11 look** | Mica backdrop, system accent color, light or dark following the system. |
+| 🌍 **Languages** | English and German, following the Windows display language. [Add yours!](CONTRIBUTING.md#add-a-language) |
+
+Photos are saved to `Pictures\Funny Faces`.
+
+## 🖼️ Screenshots
+
+| Warp the face | Colors |
+| --- | --- |
+| ![Bug eyes warp in the camera view](docs/screenshot-warp.png) | ![Comic look in the camera view](docs/screenshot-colors.png) |
+
+The portraits in the screenshots are AI-generated, they do not show real people.
+
+## ⌨️ Keyboard
+
+| Key | Action |
+| --- | --- |
+| `Space` | Take photo |
+| `Ctrl+O` | Open a photo |
+| `Ctrl+S` | Save |
+| `R` | Random combination |
+| `Esc` | Remove all filters |
+
+## 🛡️ Content filter
 
 - Before a picture is saved, the app checks it locally with [Yahoo Open NSFW](https://github.com/yahoo/open_nsfw).
   If it is classified as explicit (score of 0.8 or more), nothing is saved. Both the filtered picture and the
@@ -32,7 +61,7 @@ Keyboard: `Space` take photo, `Ctrl+O` open, `Ctrl+S` save, `R` random, `Esc` re
 - The model runs through OpenCV, nothing is sent to the internet. It mainly recognizes clearly pornographic
   pictures and is not a complete protection. It cannot stop anyone from photographing the screen.
 
-## Run from source
+## 🚀 Run from source
 
 Requires Windows 10 or 11 and Python 3.11 or later.
 
@@ -44,7 +73,7 @@ python -m venv .venv
 
 To force a language, set `FUNNYFACES_LANG`, for example `$env:FUNNYFACES_LANG = "de"`.
 
-## Build a single .exe
+## 📦 Build a single .exe
 
 ```powershell
 .\build.ps1
@@ -52,7 +81,7 @@ To force a language, set `FUNNYFACES_LANG`, for example `$env:FUNNYFACES_LANG = 
 
 Result: `dist\FunnyFaces.exe` (one file, about 185 MB, no installation needed).
 
-## How it works
+## 🔧 How it works
 
 Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
 (478 face landmarks), OpenCV, PySide6 (Qt) for the user interface, PyInstaller for packaging.
@@ -72,7 +101,7 @@ Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutio
 - **Translations** (`funnyfaces/i18n.py`): English is the source language, other languages are JSON files in
   `funnyfaces/assets/lang`.
 
-### Developer tools
+### 🧪 Developer tools
 
 - `$env:FUNNYFACES_FAKE_CAM = "C:\path\to\photo.jpg"` plays a photo as a slightly moving camera, for testing
   without a webcam.
@@ -81,13 +110,20 @@ Python, [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutio
 - `tools\sheet.py` and `tools\closeup.py` render overviews of all effects, `tools\screenshot.py` takes a
   screenshot of the window.
 
-## Contributing
+## 🤝 Contributing
 
-Contributions are very welcome: new filters, new languages, bug fixes, better docs. Read
+Contributions are very welcome, and you do not need to be an expert:
+
+- 🌍 **Translate** the app into your language, it is a single JSON file
+- 🎩 **Draw a new accessory** or invent a new warp or color look
+- 🐛 **Report a bug** or fix one
+- 📖 **Improve the docs**
+
+Read
 [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 Good first contributions are a translation or a new accessory.
 
-## License
+## 📄 License
 
 Funny Faces is released under the [MIT License](LICENSE). Bundled models and the libraries it uses have their own
 licenses, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

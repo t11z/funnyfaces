@@ -1,7 +1,8 @@
 """Dev tool: starts the app window, applies a filter preset, grabs a screenshot and exits.
 
 Usage: python tools/screenshot.py <out.png> [warp] [color] [sticker,sticker] [page] [photo]
-Set FUNNYFACES_FAKE_CAM=<image> to simulate a webcam.
+Set FUNNYFACES_FAKE_CAM=<image> to simulate a webcam. Set FF_GRAB=qt if the screen is locked or remote:
+Qt then paints the window itself (without title bar and Mica).
 """
 import os
 import sys
@@ -27,12 +28,15 @@ def main():
     app.setFont(QFont("Segoe UI", 10))
     from funnyfaces.colors import COLORS
     from funnyfaces.stickers import STICKERS, prepare_all
+    from funnyfaces.ui import main_window
     from funnyfaces.ui.main_window import MainWindow
     from funnyfaces.ui.theme import stylesheet, tokens
     from funnyfaces.warps import WARPS
 
     app.setStyleSheet(stylesheet(tokens()))
     prepare_all()
+    if os.environ.get("FF_GRAB") == "qt":  # Qt cannot paint the Mica backdrop, use the solid background
+        main_window.apply_mica = lambda widget, dark: False
     w = MainWindow()
     w.show()
 
